@@ -57,7 +57,7 @@ const ConfigPage = ({ data }) => {
                 value={fields.support_email}
                 onChange={(e) => handleChange('support_email', e.target.value)}
                 className="border-dark"
-                maxLength={50}
+                maxLength={254}
               />
               {errorMessages.support_email?.message && (
                 <span className="text-danger">{errorMessages.support_email?.message}</span>
@@ -77,7 +77,7 @@ const ConfigPage = ({ data }) => {
                 value={fields.giving_url}
                 onChange={(e) => handleChange('giving_url', e.target.value)}
                 className="border-dark"
-                maxLength={50}
+                maxLength={2048}
               />
               {errorMessages.giving_url?.message && (
                 <span className="text-danger alert-danger">{errorMessages.giving_url?.message}</span>

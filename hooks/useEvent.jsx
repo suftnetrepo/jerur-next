@@ -60,7 +60,7 @@ const useEvent = (searchQuery) => {
         completeAddress: selectedAddress?.display_name,
         location: {
           type: 'Point',
-          coordinates: [parseFloat(selectedAddress?.lat) || 0, parseFloat(selectedAddress?.lon) || 0]
+          coordinates: [parseFloat(selectedAddress?.lon) || 0, parseFloat(selectedAddress?.lat) || 0]
         }
       }
     }));
@@ -194,7 +194,7 @@ const useEventEdit = (id) => {
         completeAddress: selectedAddress?.display_name,
         location: {
           type: 'Point',
-          coordinates: [parseFloat(selectedAddress?.lat) || 0, parseFloat(selectedAddress?.lon) || 0]
+          coordinates: [parseFloat(selectedAddress?.lon) || 0, parseFloat(selectedAddress?.lat) || 0]
         }
       }
     }));
