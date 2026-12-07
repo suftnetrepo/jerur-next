@@ -2,6 +2,7 @@ import { identifierValidator, identifierValidators } from '../validation/identif
 import { logger } from '../../utils/logger';
 import Event from '../models/event';
 import { mongoConnect } from '../../utils/connectDb';
+import { toEventRegistration } from '../../utils/eventRegistration';
 
 mongoConnect();
 
@@ -25,7 +26,7 @@ const addEventRegister = async (body) => {
 
     const event = await Event.findOneAndUpdate(
       { _id: body.eventId },
-      { $push: { register: body } },
+      { $push: { register: toEventRegistration(body) } },
       { new: true }
     ).exec();
 
