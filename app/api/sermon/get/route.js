@@ -1,8 +1,8 @@
 import {
   getLatestPublishedSermon,
-  getLatestPublishedSermons,
-  getPublishedSermonTranscript
+  getLatestPublishedSermons
 } from '../../../services/sermonService';
+import { getSermonTranscript } from '../../../services/transcriptService';
 import { logger } from '../../../../utils/logger';
 import { NextResponse } from 'next/server';
 import { decrypt } from '../../../../utils/helpers';
@@ -49,7 +49,8 @@ const MAX_LIMIT = 10;
 //   GET /api/sermon/get                          -> the latest sermon (object or null).
 //                                                   Released app versions rely on this shape.
 //   GET /api/sermon/get?limit=5                  -> the latest sermons, newest first (array)
-//   GET /api/sermon/get?action=transcript&id=... -> { id, transcript } (transcript null when none)
+//   GET /api/sermon/get?action=transcript&id=... -> { id, videoId, status, paragraphs?, ... }
+//                                                   from the video's YouTube captions
 export const GET = async (req) => {
   try {
     const clientId = req.headers.get('x-nj-client-id');
@@ -72,12 +73,12 @@ export const GET = async (req) => {
         return NextResponse.json({ success: false, error: 'A valid sermon id is required' }, { status: 400 });
       }
 
-      const sermon = await getPublishedSermonTranscript({ churchId: identifier, id });
-      if (!sermon) {
+      const transcript = await getSermonTranscript({ churchId: identifier, id });
+      if (!transcript) {
         return NextResponse.json({ success: false, error: 'Sermon not found' }, { status: 404 });
       }
 
-      return NextResponse.json({ data: { id, transcript: sermon.transcript?.trim() || null }, success: true });
+      return NextResponse.json({ data: transcript, success: true });
     }
 
     const limit = parseInt(searchParams.get('limit') || '', 10);

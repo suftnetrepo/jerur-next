@@ -334,19 +334,6 @@ const getLatestPublishedSermons = async ({ churchId, limit }) => {
   }
 };
 
-/** One PUBLISHED sermon of this church with its transcript; null when there is no such sermon. */
-const getPublishedSermonTranscript = async ({ churchId, id }) => {
-  try {
-    validateIdentifier(churchId);
-    validateIdentifier(id);
-
-    return Sermon.findOne({ _id: id, churchId, status: 'PUBLISHED' }).select('title +transcript').lean();
-  } catch (error) {
-    logger.error(error);
-    throw new Error(error.message || 'Error fetching sermon transcript');
-  }
-};
-
 const searchSermons = async ({ churchId, query, page = 1, limit = 10 } = {}) => {
   try {
     return getAllSermons({ churchId, page, limit, search: query });
@@ -392,7 +379,6 @@ export {
   getLatestSermons,
   getLatestPublishedSermon,
   getLatestPublishedSermons,
-  getPublishedSermonTranscript,
   searchSermons,
   getSermonsBySpeaker,
   publishSermon,
