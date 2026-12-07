@@ -5,6 +5,7 @@ import ErrorDialogue from '../../../../../src/components/elements/errorDialogue'
 import { useConfig } from '../../../../../hooks/useSettings';
 import Select from '../../../../../src/components/reuseable/Select';
 import ThemeSelector from './ThemeSelector';
+import { supportEmailProblem } from '../../../../../utils/churchSettings';
 
 const ConfigPage = ({ data }) => {
   const { error, success, fields, rules, handleChange, handleSave, handleReset, handleSelect } = useConfig();
@@ -17,6 +18,10 @@ const ConfigPage = ({ data }) => {
   const resetFields = () => {};
 
   const handleSubmit = async () => {
+    const problem = supportEmailProblem(fields.support_email);
+    setErrorMessages(problem ? { support_email: { message: problem } } : {});
+    if (problem) return;
+
     handleSave(fields).then((result) => {
       result && resetFields();
     });
