@@ -26,6 +26,15 @@ const SermonSchema = new Schema(
       videoUrl: { type: String, required: false, default: '' },
       thumbnail: { type: String, required: false, default: '' }
     },
+    // Full text of the message, entered by the church - never generated.
+    // Excluded from queries unless asked for (it can be long): the mobile
+    // transcript reader loads it on demand via /api/sermon/get.
+    transcript: {
+      type: String,
+      trim: true,
+      required: false,
+      select: false
+    },
     durationMinutes: {
       type: Number,
       required: false

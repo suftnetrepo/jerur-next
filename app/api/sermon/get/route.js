@@ -1,4 +1,8 @@
-import { getLatestPublishedSermon } from '../../../services/sermonService';
+import {
+  getLatestPublishedSermon,
+  getLatestPublishedSermons,
+  getPublishedSermonTranscript
+} from '../../../services/sermonService';
 import { logger } from '../../../../utils/logger';
 import { NextResponse } from 'next/server';
 import { decrypt } from '../../../../utils/helpers';
@@ -31,6 +35,8 @@ const shapeSermonForMobile = (sermon) => {
   };
 };
 
+const MAX_LIMIT = 10;
+
 // Public, per-church-key endpoint - same auth pattern as
 // /api/regularService/get, /api/fellowship/get, /api/event/get: no staff
 // session, just the encrypted per-church "nj-api-key" every mobile
@@ -39,6 +45,11 @@ const shapeSermonForMobile = (sermon) => {
 // requires a real staff getUserSession and returns the full admin shape,
 // unfiltered by status) - the mobile app has no staff session, and
 // members should only ever see published sermons.
+//
+//   GET /api/sermon/get                          -> the latest sermon (object or null).
+//                                                   Released app versions rely on this shape.
+//   GET /api/sermon/get?limit=5                  -> the latest sermons, newest first (array)
+//   GET /api/sermon/get?action=transcript&id=... -> { id, transcript } (transcript null when none)
 export const GET = async (req) => {
   try {
     const clientId = req.headers.get('x-nj-client-id');
@@ -51,6 +62,28 @@ export const GET = async (req) => {
 
     if (!identifier) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const { searchParams } = new URL(req.url);
+
+    if (searchParams.get('action') === 'transcript') {
+      const id = searchParams.get('id') || '';
+      if (!/^[a-f0-9]{24}$/i.test(id)) {
+        return NextResponse.json({ success: false, error: 'A valid sermon id is required' }, { status: 400 });
+      }
+
+      const sermon = await getPublishedSermonTranscript({ churchId: identifier, id });
+      if (!sermon) {
+        return NextResponse.json({ success: false, error: 'Sermon not found' }, { status: 404 });
+      }
+
+      return NextResponse.json({ data: { id, transcript: sermon.transcript?.trim() || null }, success: true });
+    }
+
+    const limit = parseInt(searchParams.get('limit') || '', 10);
+    if (limit > 0) {
+      const sermons = await getLatestPublishedSermons({ churchId: identifier, limit: Math.min(limit, MAX_LIMIT) });
+      return NextResponse.json({ data: sermons.map(shapeSermonForMobile), success: true });
     }
 
     const sermon = await getLatestPublishedSermon(identifier);
