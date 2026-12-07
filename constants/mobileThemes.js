@@ -14,7 +14,7 @@ export const MOBILE_THEMES = [
   {
     id: 'dark',
     label: 'Dark',
-    description: 'Dark surfaces with teal highlights.',
+    description: 'Navy surfaces with gold highlights.',
     icon: 'bi-moon',
     preview: ['#08141A', '#18B7B2', '#17262D']
   }
