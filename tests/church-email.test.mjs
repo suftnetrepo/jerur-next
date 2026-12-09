@@ -92,7 +92,7 @@ test('the portal, the server and the app endpoints all use these rules', () => {
   const uses = {
     '../app/protected/church/settings/config/index.jsx': /reviewChurchEmail\('support_email'/,
     '../app/services/churchService.js': /withCheckedEmails\(fields, stored\)[\s\S]*/,
-    '../app/api/church/search/route.js': /email: usableEmail\(churchObj\.email\)/,
+    '../utils/publicChurch.js': /email: usableEmail\(record\.email\)/,
     '../app/services/subscriberServices.js': /isValidEmail\(email\)/,
     '../app/api/church/update/route.js': /field: error\.field/
   };

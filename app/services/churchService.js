@@ -14,7 +14,14 @@ import {
 import { logger } from '../../utils/logger';
 import { mongoConnect } from '../../utils/connectDb';
 import CloudinaryService from '../../lib/CloudinaryService';
-import { ChurchFieldError, hasChurchEmail, withCheckedEmails } from '../../utils/churchSettings';
+import {
+  ChurchFieldError,
+  EDITABLE_CHURCH_FIELDS,
+  EDITABLE_CONTACT_FIELDS,
+  hasChurchEmail,
+  pickFields,
+  withCheckedEmails
+} from '../../utils/churchSettings';
 import { usableEmail } from '../../utils/email';
 
 mongoConnect();
@@ -255,7 +262,7 @@ async function updateChurchContact(suid, body) {
       throw error;
     }
     const stored = await Church.findById(suid).select('email support_email').lean();
-    await Church.findByIdAndUpdate(suid, withCheckedEmails(body, stored), {
+    await Church.findByIdAndUpdate(suid, withCheckedEmails(pickFields(body, EDITABLE_CONTACT_FIELDS), stored), {
       new: true
     });
 
@@ -447,31 +454,11 @@ async function updateBulk(suid, body) {
     // Every other caller of this generic bulk-update (bank transfer,
     // social media, config, ...) never includes any of them, so this
     // whole block is a no-op for them.
-    const { file, removeBanner, logoFile, removeLogo, ...fields } = body;
+    const { file, removeBanner, logoFile, removeLogo, ...submitted } = body;
 
-    // Theme changes have their own validated action. Never allow the legacy
-    // generic settings update to bypass the approved theme catalogue.
-    delete fields.theme_id;
-
-    // Pastor and Slider have dedicated, lifecycle-aware endpoints. Never
-    // accept either through this generic updater: a client holding an older
-    // Church snapshot must not be able to restore stale embedded data while
-    // saving an unrelated Settings section.
-    delete fields.pastor_section;
-    delete fields.sliders;
-    // Notification has its own endpoint and embedded image lifecycle. A
-    // stale Settings snapshot must never replace it during an unrelated
-    // bulk save (About, banking, social links, etc.).
-    delete fields.notification;
-
-    // Root identity images are write-protected here: only the explicit
-    // file/remove controls below may change them. This prevents a stale or
-    // malicious JSON bulk payload from copying a notification/pastor URL
-    // into the church banner or logo fields.
-    delete fields.secure_url;
-    delete fields.public_id;
-    delete fields.logo_url;
-    delete fields.logo_id;
+    // Only listed settings are written, whatever else the request carries.
+    // Banner and logo change solely through the file/remove controls below.
+    const fields = pickFields(submitted, EDITABLE_CHURCH_FIELDS);
 
     const stored = hasChurchEmail(fields) ? await Church.findById(suid).select('email support_email').lean() : null;
     const changes = withCheckedEmails(fields, stored);
@@ -604,6 +591,13 @@ async function getChurchesByCountryCode(countryCode) {
   }
 }
 const CHURCH_SEARCH_FIELDS = 'name email mobile description short_message secure_url public_id logo_url logo_id denomination theme_id facebook_url instagram_url youtube_url address notification.secure_url pastor_section.secure_url';
+
+/** One church, limited to what search already shows publicly. */
+async function getPublicChurch(id) {
+  if (identifierValidator(id).length) return null;
+  await mongoConnect();
+  return Church.findById(id).select(CHURCH_SEARCH_FIELDS).lean();
+}
 
 async function searchChurches(searchTerm) {
   try {
@@ -816,6 +810,7 @@ export {
   searchChurches,
   searchChurchesWithinRadius,
   getChurchByIdentifier,
+  getPublicChurch,
   updateFeatures,
   updateTheme,
   updateChurchContact,

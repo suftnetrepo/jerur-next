@@ -2,47 +2,15 @@ import { searchChurches, searchChurchesWithinRadius } from '../../../services/ch
 import { logger } from '../../../../utils/logger';
 import { encrypt } from '../../../../utils/helpers';
 import { NextResponse } from 'next/server';
-import { usableEmail } from '../../../../utils/email';
+import { toPublicChurch } from '../../../../utils/publicChurch';
 
 const parseCoordinate = (value) => {
   const parsed = Number.parseFloat(value);
   return Number.isFinite(parsed) ? parsed : null;
 };
 
-const normalizeMediaUrl = (value) => (typeof value === 'string' ? value.trim() : '');
-
-// Public search returns church identity only. Notification artwork and the
-// pastor portrait are deliberately read just long enough to detect legacy
-// records where an older save flow copied one into the root banner field;
-// neither nested object is ever included in the response.
 const withExternalId = (churches) =>
-  churches.map((church) => {
-    const churchObj = typeof church.toObject === 'function' ? church.toObject() : church;
-    const bannerUrl = normalizeMediaUrl(churchObj.secure_url);
-    const notificationUrl = normalizeMediaUrl(churchObj.notification?.secure_url);
-    const pastorUrl = normalizeMediaUrl(churchObj.pastor_section?.secure_url);
-    const bannerIsLegacyNestedImage = Boolean(bannerUrl && (bannerUrl === notificationUrl || bannerUrl === pastorUrl));
-
-    return {
-      _id: churchObj._id,
-      externalId: encrypt(churchObj._id?.toString()),
-      name: churchObj.name,
-      email: usableEmail(churchObj.email),
-      mobile: churchObj.mobile,
-      description: churchObj.description,
-      short_message: churchObj.short_message,
-      secure_url: bannerIsLegacyNestedImage ? '' : bannerUrl,
-      public_id: bannerIsLegacyNestedImage ? '' : churchObj.public_id,
-      logo_url: normalizeMediaUrl(churchObj.logo_url),
-      logo_id: churchObj.logo_id,
-      denomination: churchObj.denomination,
-      theme_id: churchObj.theme_id,
-      facebook_url: churchObj.facebook_url,
-      instagram_url: churchObj.instagram_url,
-      youtube_url: churchObj.youtube_url,
-      address: churchObj.address
-    };
-  });
+  churches.map((church) => ({ externalId: encrypt(church._id?.toString()), ...toPublicChurch(church) }));
 
 export const GET = async (req) => {
   try {

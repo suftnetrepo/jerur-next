@@ -7,6 +7,25 @@ const EMAIL_FIELDS = {
   email: { required: true, maxLength: 100, sameAs: (value) => normalizeEmail(value).toLowerCase() }
 };
 
+// What a church's own staff may change through the general settings save.
+// Anything else (subscription, billing, ownership, images, theme) has its own
+// path or is never set by the church.
+export const EDITABLE_CHURCH_FIELDS = [
+  // About Us
+  'name', 'mobile', 'description', 'denomination', 'short_message', 'verse',
+  // General Config
+  'currency', 'support_email', 'giving_url', 'conference_link', 'isSearchable',
+  // Bank Transfer
+  'bank_name', 'account_number', 'sort_code', 'reference',
+  // Social Media
+  'facebook_url', 'instagram_url', 'youtube_url'
+];
+
+export const EDITABLE_CONTACT_FIELDS = ['name', 'mobile'];
+
+export const pickFields = (body, allowed) =>
+  Object.fromEntries(allowed.filter((key) => Object.hasOwn(body ?? {}, key)).map((key) => [key, body[key]]));
+
 export class ChurchFieldError extends Error {
   constructor(field, message) {
     super(message);

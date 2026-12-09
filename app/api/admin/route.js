@@ -9,9 +9,20 @@ import {
 } from '../../services/churchService';
 import { logger } from '../../../utils/logger';
 import { NextResponse } from 'next/server';
+import { getToken } from 'next-auth/jwt';
+import { isPlatformAdmin } from '../../../utils/platformAdmin';
 
 export const GET = async (req) => {
   try {
+    // Platform administrators only: these return every church's full record.
+    const session = await getToken({ req, secret: process.env.NEXTAUTH_SECRET?.trim(), secureCookie: false });
+    if (!session?.email) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (!isPlatformAdmin(session)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
     const url = new URL(req.url);
     const action = url.searchParams.get('action');
 
