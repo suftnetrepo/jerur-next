@@ -28,6 +28,11 @@ const dayToNumber = {
 };
 
 export async function GET(req) {
+  // Development only: this replaces a church's records with made-up ones.
+  if (process.env.NODE_ENV === 'production') {
+    return NextResponse.json({ success: false, error: 'Not found' }, { status: 404 });
+  }
+
   try {
     const url = new URL(req.url);
     const churchEmail = url.searchParams.get('churchEmail')?.trim();
