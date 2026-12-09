@@ -319,6 +319,21 @@ const getLatestPublishedSermon = async (churchId) => {
   }
 };
 
+/** The most recent PUBLISHED sermons, newest first - the mobile Home screen's "Latest Messages" row. */
+const getLatestPublishedSermons = async ({ churchId, limit }) => {
+  try {
+    validateIdentifier(churchId);
+
+    return Sermon.find({ churchId, status: 'PUBLISHED' })
+      .sort({ preachedAt: -1, createdAt: -1 })
+      .limit(limit)
+      .populate('serviceId', 'title');
+  } catch (error) {
+    logger.error(error);
+    throw new Error(error.message || 'Error fetching latest published sermons');
+  }
+};
+
 const searchSermons = async ({ churchId, query, page = 1, limit = 10 } = {}) => {
   try {
     return getAllSermons({ churchId, page, limit, search: query });
@@ -363,6 +378,7 @@ export {
   getAllSermons,
   getLatestSermons,
   getLatestPublishedSermon,
+  getLatestPublishedSermons,
   searchSermons,
   getSermonsBySpeaker,
   publishSermon,

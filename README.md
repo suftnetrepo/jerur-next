@@ -146,3 +146,30 @@ validator/    # Request validators
 
 A GitHub Actions workflow runs on every push and pull request to `dev`. It installs dependencies with `yarn install --frozen-lockfile` and runs `yarn build` to validate the production build.
  
+
+## Sermon transcripts (YouTube captions)
+
+The mobile app's Transcript button reads the captions of the sermon's own
+YouTube video through the YouTube Data API. Nothing is typed in or generated.
+It is off until configured.
+
+1. In Google Cloud: enable **YouTube Data API v3**, configure the OAuth consent
+   screen with the scope `https://www.googleapis.com/auth/youtube.force-ssl`,
+   and create a **Web application** OAuth client.
+2. Set on the server (never `NEXT_PUBLIC_`):
+   - `YOUTUBE_OAUTH_CLIENT_ID`, `YOUTUBE_OAUTH_CLIENT_SECRET`
+   - `YOUTUBE_OAUTH_REDIRECT_URI` — `https://<host>/api/youtube/callback`
+   - `YOUTUBE_TOKEN_KEY` — a random secret of at least 32 characters
+3. A church admin or pastor, signed in to the dashboard, opens
+   `/api/youtube/connect` and chooses the Google account that owns the church's
+   channel. `DELETE /api/youtube/connect` disconnects.
+
+**Before enabling for members, check the policy position.** The YouTube
+developer policies (III.E.3) say authorised data must not be shown to anyone
+but the authorising user or agents they expressly approve. Get confirmation
+from YouTube that showing a church's own captions to its members is allowed.
+`YOUTUBE_TRANSCRIPT_SHARING=true` additionally lets members share transcript
+text; leave it unset until that is confirmed too.
+
+Captions are cached for at most 30 days. Each uncached video costs about 250 of
+the default 10,000 daily quota units.
