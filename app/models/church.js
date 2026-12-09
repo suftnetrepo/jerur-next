@@ -2,7 +2,7 @@
 import mongoose from 'mongoose'
 import { Schema } from 'mongoose'
 import { DEFAULT_ENABLED_FEATURE_IDS } from '../../constants/mobileFeatures'
-import { DEFAULT_MOBILE_THEME_ID, MOBILE_THEME_IDS } from '../../constants/mobileThemes'
+import { DEFAULT_MOBILE_THEME_ID, MOBILE_THEME_IDS, resolveMobileThemeId } from '../../constants/mobileThemes'
 
 const addressSchema = new Schema({
   addressLine1: {
@@ -484,6 +484,13 @@ const ChurchSchema = new mongoose.Schema(
   },
   { timestamps: true }
 )
+
+// A church saved before migration 015 has run may still hold a retired theme.
+// Without this, any unrelated save of that church would fail validation. The
+// theme API validates strictly before it gets here.
+ChurchSchema.pre('validate', function () {
+  if (this.theme_id !== undefined) this.theme_id = resolveMobileThemeId(this.theme_id)
+})
 
 ChurchSchema.index({ 'address.location': '2dsphere' })
 ChurchSchema.index({

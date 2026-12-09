@@ -50,7 +50,7 @@ export default function ThemeSelector({ value }) {
         <div>
           <span className={styles.eyebrow}>Mobile appearance</span>
           <h5 id="mobile-theme-heading">Church default theme</h5>
-          <p>Choose the default experience for members. Members can still select a personal theme in the app.</p>
+          <p>Choose the default theme for members. Members can still choose Light or Dark in the app.</p>
         </div>
         <div className={styles.phonePreview} aria-label={`${selectedTheme.label} theme preview`}>
           <span style={{ background: selectedTheme.preview[0] }} />

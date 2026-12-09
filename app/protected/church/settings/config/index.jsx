@@ -5,6 +5,7 @@ import ErrorDialogue from '../../../../../src/components/elements/errorDialogue'
 import { useConfig } from '../../../../../hooks/useSettings';
 import Select from '../../../../../src/components/reuseable/Select';
 import ThemeSelector from './ThemeSelector';
+import { supportEmailProblem } from '../../../../../utils/churchSettings';
 
 const ConfigPage = ({ data }) => {
   const { error, success, fields, rules, handleChange, handleSave, handleReset, handleSelect } = useConfig();
@@ -17,6 +18,10 @@ const ConfigPage = ({ data }) => {
   const resetFields = () => {};
 
   const handleSubmit = async () => {
+    const problem = supportEmailProblem(fields.support_email);
+    setErrorMessages(problem ? { support_email: { message: problem } } : {});
+    if (problem) return;
+
     handleSave(fields).then((result) => {
       result && resetFields();
     });
@@ -57,7 +62,7 @@ const ConfigPage = ({ data }) => {
                 value={fields.support_email}
                 onChange={(e) => handleChange('support_email', e.target.value)}
                 className="border-dark"
-                maxLength={50}
+                maxLength={254}
               />
               {errorMessages.support_email?.message && (
                 <span className="text-danger">{errorMessages.support_email?.message}</span>
@@ -77,7 +82,7 @@ const ConfigPage = ({ data }) => {
                 value={fields.giving_url}
                 onChange={(e) => handleChange('giving_url', e.target.value)}
                 className="border-dark"
-                maxLength={50}
+                maxLength={2048}
               />
               {errorMessages.giving_url?.message && (
                 <span className="text-danger alert-danger">{errorMessages.giving_url?.message}</span>

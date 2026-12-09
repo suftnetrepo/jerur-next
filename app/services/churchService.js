@@ -14,6 +14,7 @@ import {
 import { logger } from '../../utils/logger';
 import { mongoConnect } from '../../utils/connectDb';
 import CloudinaryService from '../../lib/CloudinaryService';
+import { supportEmailProblem } from '../../utils/churchSettings';
 
 mongoConnect();
 
@@ -464,6 +465,12 @@ async function updateBulk(suid, body) {
     delete fields.public_id;
     delete fields.logo_url;
     delete fields.logo_id;
+
+    if (typeof fields.support_email === 'string') {
+      fields.support_email = fields.support_email.trim();
+      const problem = supportEmailProblem(fields.support_email);
+      if (problem) throw new Error(problem);
+    }
 
     const needsExisting = file || removeBanner || logoFile || removeLogo;
     const existingChurch = needsExisting ? await Church.findById(suid).select('public_id logo_id') : null;
