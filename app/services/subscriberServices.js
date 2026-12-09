@@ -1,4 +1,5 @@
 import Church from '../models/church';
+import { isValidEmail, normalizeEmail } from '../../utils/email';
 import { churchValidator } from '../validation/churchValidator';
 import { logger } from '../../utils/logger';
 import { mongoConnect } from '../../utils/connectDb';
@@ -7,15 +8,21 @@ mongoConnect();
 
 async function createChurch(body) {
   try {
-    const bodyErrors = churchValidator({ ...body });
+    const email = normalizeEmail(body.email);
+    const bodyErrors = churchValidator({ ...body, email });
     if (bodyErrors.length) {
       const error = new Error(bodyErrors.map((it) => it.message).join(','));
       error.invalidArgs = bodyErrors.map((it) => it.field).join(',');
       throw error;
     }
 
+    if (!isValidEmail(email)) {
+      throw new Error('Please enter a valid email address');
+    }
+
     const newChurch = await Church.create({
-      ...body
+      ...body,
+      email
     });
 
     if (!newChurch) {

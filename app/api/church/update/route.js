@@ -135,6 +135,9 @@ export const PUT = async (req) => {
 
     return NextResponse.json({ success: false, error: 'Invalid action' }, { status: 400 });
   } catch (error) {
+    if (error.field) {
+      return NextResponse.json({ success: false, error: error.message, field: error.field }, { status: 400 });
+    }
     logger.error(error);
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }

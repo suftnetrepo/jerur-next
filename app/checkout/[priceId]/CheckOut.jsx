@@ -299,7 +299,7 @@ const CheckOut = ({ captchaSiteKey }) => {
                           value={fields.email}
                           className="form-control border-0"
                           placeholder=""
-                          maxLength={100}
+                          maxLength={254}
                           onChange={(event) => setFields({ ...fields, email: event.target.value.toLowerCase() })}
                         />
                         <label htmlFor="email" className="text-dark">

@@ -592,6 +592,7 @@ const useConfig = () => {
   const handleChange = (name, value) => {
     setState((prevState) => ({
       ...prevState,
+      fieldError: prevState.fieldError?.field === name ? null : prevState.fieldError,
       fields: {
         ...prevState.fields,
         [name]: value
@@ -623,8 +624,8 @@ const useConfig = () => {
   };
 
   const handleSave = async (body) => {
-    setState((prev) => ({ ...prev, loading: true, success: false }));
-    const { success, errorMessage } = await zat(CHURCH.uploadOne, body, VERBS.PUT, {
+    setState((prev) => ({ ...prev, loading: true, success: false, fieldError: null }));
+    const { success, errorMessage, field } = await zat(CHURCH.uploadOne, body, VERBS.PUT, {
       action: 'bulk'
     });
 
@@ -635,6 +636,10 @@ const useConfig = () => {
         loading: false
       }));
       return true;
+    } else if (field) {
+      // Shown under the field itself rather than in a dialogue.
+      setState((prevState) => ({ ...prevState, loading: false, fieldError: { field, message: errorMessage } }));
+      return false;
     } else {
       handleError(errorMessage || 'Failed to update the settings.');
       return false;

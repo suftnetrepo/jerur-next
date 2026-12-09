@@ -45,6 +45,7 @@ export const zat = async (url, body, method, queryParams = null) => {
       return {
         success: false,
         status: response.status,
+        field: errorData?.field,
         errorMessage: errorData?.error || errorData?.message || response.statusText || `Request failed (${response.status})`
       };
     }

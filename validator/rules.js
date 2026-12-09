@@ -441,17 +441,6 @@ export const churchValidator = {
       { pattern: /^.+$/, message: 'Name is required' },
       { pattern: /^.{0,100}$/, message: 'Name must not exceed 100 characters' }
     ],
-    email: [
-      { pattern: /.+/, message: 'email address is required' },
-      {
-        pattern: /^[\w-.]+@([\w-]+\.)+[\w-]{2,4}$/,
-        message: 'Please enter a valid email address'
-      },
-      {
-        pattern: /^.{0,100}$/,
-        message: 'email address must not be more than 100 characters'
-      }
-    ],
     mobile: [
       { pattern: /^.+$/, message: 'mobile is required' },
       {
