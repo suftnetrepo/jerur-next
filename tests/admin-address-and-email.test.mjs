@@ -17,5 +17,6 @@ test('addresses are saved longitude first', () => {
 test('the support email box holds a full email address', () => {
   const source = read('app/protected/church/settings/config/index.jsx');
   const field = source.slice(source.indexOf('name="support_email"'), source.indexOf('formDonation'));
-  assert.match(field, /maxLength=\{254\}/);
+  // EMAIL_MAX_LENGTH is 254 (utils/email.js).
+  assert.match(field, /maxLength=\{EMAIL_MAX_LENGTH\}/);
 });

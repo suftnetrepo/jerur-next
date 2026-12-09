@@ -1,3 +1,5 @@
+import { isValidEmail } from '../utils/email.js';
+
 const checkoutValidator = {
   rules: {
     name: [
@@ -32,14 +34,13 @@ const checkoutValidator = {
     email: [
       { pattern: /.+/, message: 'email address is required' },
       {
-        pattern: /^[\w-.]+@([\w-]+\.)+[\w-]{2,4}$/,
-        message: 'Please enter a valid email address',
+        validate: (value) => (isValidEmail(value) ? undefined : 'Please enter a valid email address')
       },
       {
         pattern: /^.{0,100}$/,
-        message: 'email address must be no more than 100 characters',
-      },
-    ],
+        message: 'email address must be no more than 100 characters'
+      }
+    ]
   },
   fields: {
     first_name: '',

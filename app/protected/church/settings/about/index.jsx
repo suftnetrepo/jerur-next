@@ -204,7 +204,6 @@ const About = ({
                 <Form.Label className="text-dark">Email</Form.Label>
                 <Form.Control
                   type="text"
-                  maxLength={50}
                   value={fields?.email ?? ''}
                   readOnly
                   className="border-dark"

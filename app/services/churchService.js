@@ -14,7 +14,8 @@ import {
 import { logger } from '../../utils/logger';
 import { mongoConnect } from '../../utils/connectDb';
 import CloudinaryService from '../../lib/CloudinaryService';
-import { supportEmailProblem } from '../../utils/churchSettings';
+import { ChurchFieldError, hasChurchEmail, withCheckedEmails } from '../../utils/churchSettings';
+import { usableEmail } from '../../utils/email';
 
 mongoConnect();
 
@@ -253,12 +254,14 @@ async function updateChurchContact(suid, body) {
       error.invalidArgs = bodyErrors.map((it) => it.field).join(',');
       throw error;
     }
-    await Church.findByIdAndUpdate(suid, body, {
+    const stored = await Church.findById(suid).select('email support_email').lean();
+    await Church.findByIdAndUpdate(suid, withCheckedEmails(body, stored), {
       new: true
     });
 
     return true;
   } catch (error) {
+    if (error instanceof ChurchFieldError) throw error;
     logger.error(error);
     throw new Error('Error updating church contact');
   }
@@ -392,6 +395,10 @@ async function getChurch(id) {
       ...data,
       secure_url: bannerIsLegacyNestedImage ? '' : data?.secure_url || '',
       public_id: bannerIsLegacyNestedImage ? '' : data?.public_id || '',
+      // Released apps open a draft to whatever arrives here, so an address
+      // that can't receive mail is not sent. The portal reads the raw record.
+      email: usableEmail(data?.email),
+      support_email: usableEmail(data?.support_email),
       notification: buildNotificationResponse(data?.notification)
     };
   } catch (error) {
@@ -466,11 +473,8 @@ async function updateBulk(suid, body) {
     delete fields.logo_url;
     delete fields.logo_id;
 
-    if (typeof fields.support_email === 'string') {
-      fields.support_email = fields.support_email.trim();
-      const problem = supportEmailProblem(fields.support_email);
-      if (problem) throw new Error(problem);
-    }
+    const stored = hasChurchEmail(fields) ? await Church.findById(suid).select('email support_email').lean() : null;
+    const changes = withCheckedEmails(fields, stored);
 
     const needsExisting = file || removeBanner || logoFile || removeLogo;
     const existingChurch = needsExisting ? await Church.findById(suid).select('public_id logo_id') : null;
@@ -494,8 +498,8 @@ async function updateBulk(suid, body) {
       }
 
       if (uploaded) {
-        fields.public_id = uploaded.public_id;
-        fields.secure_url = uploaded.secure_url;
+        changes.public_id = uploaded.public_id;
+        changes.secure_url = uploaded.secure_url;
       }
     }
 
@@ -513,14 +517,15 @@ async function updateBulk(suid, body) {
       }
 
       if (uploadedLogo) {
-        fields.logo_id = uploadedLogo.public_id;
-        fields.logo_url = uploadedLogo.secure_url;
+        changes.logo_id = uploadedLogo.public_id;
+        changes.logo_url = uploadedLogo.secure_url;
       }
     }
 
-    await Church.findByIdAndUpdate(suid, fields);
+    await Church.findByIdAndUpdate(suid, changes);
     return true;
   } catch (error) {
+    if (error instanceof ChurchFieldError) throw error;
     console.error(error);
     throw new Error('Error updating church settings');
   }

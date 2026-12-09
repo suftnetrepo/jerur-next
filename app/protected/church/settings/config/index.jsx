@@ -5,10 +5,11 @@ import ErrorDialogue from '../../../../../src/components/elements/errorDialogue'
 import { useConfig } from '../../../../../hooks/useSettings';
 import Select from '../../../../../src/components/reuseable/Select';
 import ThemeSelector from './ThemeSelector';
-import { supportEmailProblem } from '../../../../../utils/churchSettings';
+import { reviewChurchEmail } from '../../../../../utils/churchSettings';
+import { EMAIL_MAX_LENGTH, isValidEmail, normalizeEmail } from '../../../../../utils/email';
 
 const ConfigPage = ({ data }) => {
-  const { error, success, fields, rules, handleChange, handleSave, handleReset, handleSelect } = useConfig();
+  const { error, fieldError, success, fields, rules, handleChange, handleSave, handleReset, handleSelect } = useConfig();
   const [errorMessages, setErrorMessages] = useState({});
 
   useEffect(() => {
@@ -18,14 +19,25 @@ const ConfigPage = ({ data }) => {
   const resetFields = () => {};
 
   const handleSubmit = async () => {
-    const problem = supportEmailProblem(fields.support_email);
+    // Only a change to the address is checked, so one already on record never
+    // stops the other settings being saved.
+    const { problem } = reviewChurchEmail('support_email', fields.support_email, data?.support_email);
     setErrorMessages(problem ? { support_email: { message: problem } } : {});
     if (problem) return;
 
-    handleSave(fields).then((result) => {
+    const body =
+      typeof fields.support_email === 'string' ? { ...fields, support_email: normalizeEmail(fields.support_email) } : fields;
+    handleSave(body).then((result) => {
       result && resetFields();
     });
   };
+
+  const supportEmailError =
+    errorMessages.support_email?.message || (fieldError?.field === 'support_email' ? fieldError.message : null);
+  const storedEmailUnusable =
+    Boolean(normalizeEmail(fields.support_email)) &&
+    normalizeEmail(fields.support_email) === normalizeEmail(data?.support_email) &&
+    !isValidEmail(fields.support_email);
 
   const currencies = [
     { id: 1, title: 'US Dollar', value: 'USD' },
@@ -59,13 +71,21 @@ const ConfigPage = ({ data }) => {
                 type="text"
                 placeholder="Enter support email"
                 name="support_email"
-                value={fields.support_email}
-                onChange={(e) => handleChange('support_email', e.target.value)}
+                value={fields.support_email ?? ''}
+                onChange={(e) => {
+                  setErrorMessages({});
+                  handleChange('support_email', e.target.value);
+                }}
                 className="border-dark"
-                maxLength={254}
+                isInvalid={Boolean(supportEmailError)}
+                maxLength={EMAIL_MAX_LENGTH}
               />
-              {errorMessages.support_email?.message && (
-                <span className="text-danger">{errorMessages.support_email?.message}</span>
+              {supportEmailError && <span className="text-danger">{supportEmailError}</span>}
+              {!supportEmailError && storedEmailUnusable && (
+                <span className="text-danger">
+                  This saved address is incomplete, so the app does not use it. Correct it or clear the box. Other
+                  settings can still be saved.
+                </span>
               )}
             </Form.Group>
           </div>

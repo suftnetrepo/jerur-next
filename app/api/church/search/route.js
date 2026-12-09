@@ -2,6 +2,7 @@ import { searchChurches, searchChurchesWithinRadius } from '../../../services/ch
 import { logger } from '../../../../utils/logger';
 import { encrypt } from '../../../../utils/helpers';
 import { NextResponse } from 'next/server';
+import { usableEmail } from '../../../../utils/email';
 
 const parseCoordinate = (value) => {
   const parsed = Number.parseFloat(value);
@@ -26,7 +27,7 @@ const withExternalId = (churches) =>
       _id: churchObj._id,
       externalId: encrypt(churchObj._id?.toString()),
       name: churchObj.name,
-      email: churchObj.email,
+      email: usableEmail(churchObj.email),
       mobile: churchObj.mobile,
       description: churchObj.description,
       short_message: churchObj.short_message,
