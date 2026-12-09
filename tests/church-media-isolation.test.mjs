@@ -3,11 +3,13 @@ import path from "node:path";
 
 const root = process.cwd();
 const service = fs.readFileSync(path.join(root, "app/services/churchService.js"), "utf8");
-const searchRoute = fs.readFileSync(path.join(root, "app/api/church/search/route.js"), "utf8");
+const searchRoute = fs.readFileSync(path.join(root, "utils/publicChurch.js"), "utf8");
+const settingsRules = fs.readFileSync(path.join(root, "utils/churchSettings.js"), "utf8");
+const editable = settingsRules.match(/EDITABLE_CHURCH_FIELDS = \[([\s\S]*?)\];/)[1];
 const about = fs.readFileSync(path.join(root, "app/protected/church/settings/about/index.jsx"), "utf8");
 
 for (const protectedField of ["notification", "pastor_section", "secure_url", "public_id", "logo_url", "logo_id"]) {
-  if (!service.includes(`delete fields.${protectedField}`)) {
+  if (editable.includes(`'${protectedField}'`) || !service.includes("pickFields(submitted, EDITABLE_CHURCH_FIELDS)")) {
     throw new Error(`Bulk settings update does not protect ${protectedField}`);
   }
 }

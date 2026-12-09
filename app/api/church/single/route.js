@@ -1,15 +1,18 @@
-import { getChurchByIdentifier } from '../../../services/churchService';
+import { getPublicChurch } from '../../../services/churchService';
 import { logger } from '../../../../utils/logger';
 import { NextResponse } from 'next/server';
+import { toPublicChurch } from '../../../../utils/publicChurch';
 
 export const GET = async (req) => {
   try {
-    const url = new URL(req.url);
-    const id = url.searchParams.get('id');
-    const data = await getChurchByIdentifier(id);
-    return NextResponse.json({ data, success: true });
+    const id = new URL(req.url).searchParams.get('id');
+    const church = await getPublicChurch(id);
+    if (!church) {
+      return NextResponse.json({ success: false, error: 'Church not found' }, { status: 404 });
+    }
+    return NextResponse.json({ data: toPublicChurch(church), success: true });
   } catch (error) {
     logger.error(error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return NextResponse.json({ success: false, error: 'Could not load the church' }, { status: 500 });
   }
 };
